@@ -1,5 +1,6 @@
 from typing import overload, Union, Tuple
 
+from ...grad_mode import is_grad_enabled
 from ...typing import (
     TensorType,
     Device,
@@ -138,6 +139,9 @@ def where(
         CUDA requested without CuPy.
     """
     from ...tensor import Tensor
+
+    if not is_grad_enabled():
+        requires_grad = False
 
     if (x is None) and (y is None):
         if requires_grad is None:

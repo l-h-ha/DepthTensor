@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from typing import Iterator
 
+from ....grad_mode import is_grad_enabled
 from ....typing import (
     TensorType,
     TensorLike,
@@ -142,7 +143,9 @@ class relu_cls(Function):
         if in_place_tensor and x.requires_grad and op_device != x.device:
             raise RuntimeError("In-place device changes are forbidden on differentiable tensors.")
 
-        req_grad = requires_grad or (x_is_tensor and x.requires_grad)
+        grad_enabled = is_grad_enabled()
+        req_grad = grad_enabled and (requires_grad or (x_is_tensor and x.requires_grad))
+        track_in_place = grad_enabled and in_place_tensor and x.requires_grad
         out, out_aliases = _prepare_output(
             out, op_device, x, requires_grad=x.requires_grad if in_place_tensor else req_grad
         )
@@ -152,7 +155,7 @@ class relu_cls(Function):
 
         a = to_tensordata(x, op_device)
 
-        if in_place_tensor and x.requires_grad:
+        if track_in_place:
             positive_mask = a > 0
             previous_data = x.data if x.grad_fn is not None else None
             if previous_data is not None and out is not None:
@@ -186,7 +189,7 @@ class relu_cls(Function):
 
         if in_place_tensor:
             backward = (
-                _InPlaceReluBackward(x, positive_mask, previous_data) if x.requires_grad else None
+                _InPlaceReluBackward(x, positive_mask, previous_data) if track_in_place else None
             )
             _finish_output(y_data, op_device, req_grad, out_aliases, destination=x)
 

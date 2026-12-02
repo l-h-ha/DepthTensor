@@ -1,5 +1,6 @@
 from typing import Callable
 
+from ...grad_mode import is_grad_enabled
 from ...typing import (
     TensorType,
     DTypeLike,
@@ -77,6 +78,7 @@ def _apply_arithmetic(
     )
     if requires_grad is None:
         requires_grad = link_backward is not None and tracks_inputs
+    requires_grad = requires_grad and is_grad_enabled()
 
     destination = operands[0] if in_place and tensor_inputs[0] else None
     if destination is not None and (destination.requires_grad or requires_grad):
@@ -1525,6 +1527,7 @@ class clip_cls(Function):
                 requires_grad = requires_grad or a_min.requires_grad
             if isinstance(a_max, Tensor):
                 requires_grad = requires_grad or a_max.requires_grad
+        requires_grad = requires_grad and is_grad_enabled()
 
         if requires_grad and dtype is not None:
             _check_grad_dtype(np.dtype(dtype))
@@ -1659,6 +1662,7 @@ class mean_cls(Function):
         x_is_tensor = isinstance(x, Tensor)
         if requires_grad is None:
             requires_grad = x_is_tensor and x.requires_grad
+        requires_grad = requires_grad and is_grad_enabled()
 
         if in_place and x_is_tensor and (x.requires_grad or requires_grad):
             raise RuntimeError("In-place operations are forbidden on differentiable tensors.")

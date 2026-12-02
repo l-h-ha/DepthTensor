@@ -1,4 +1,5 @@
 from .tensor import Tensor
+from .grad_mode import is_grad_enabled, no_grad
 from .typing import (
     Shape,
     Axis,
@@ -72,11 +73,13 @@ from ._core.nn.functional.activation_functions import relu
 from .enum.initialize_grad import InitializeGrad
 from ._core import utils
 
-__version__ = "3.0.0"
+__version__ = "3.0.1"
 
 __all__ = [
     # Core Tensor
     "Tensor",
+    "is_grad_enabled",
+    "no_grad",
     # Typing
     "Shape",
     "Axis",

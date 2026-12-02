@@ -2,6 +2,11 @@
 
 Uses [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-02
+
+- Add `no_grad()` to pause gradient recording.
+- Support moving DepthML model weights between devices.
+
 ## [3.0.0] - 2026-11-25
 
 ### Changed

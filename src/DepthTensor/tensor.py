@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from operator import index as _integer_index
 from typing import Any, Callable, Iterator
 
+from .grad_mode import is_grad_enabled
 from .typing import (
     TensorData,
     DTypeLike,
@@ -290,7 +291,9 @@ class Tensor:
     def _version(self, version: int) -> None:
         self._version_counter[0] = version
 
-    def _replace_data(self, data: TensorData, *, aliases: tuple[Tensor, ...] = ()) -> None:
+    def _replace_data(
+        self, data: TensorData, *, aliases: tuple[Tensor, ...] = (), move_leaf: bool = False
+    ) -> None:
         if isinstance(data, np.generic):
             data = np.asarray(data)
 
@@ -298,7 +301,7 @@ class Tensor:
         device = get_device(data)
 
         if self.requires_grad:
-            if device != self.device:
+            if device != self.device and (not move_leaf or self.prev or self.grad_fn is not None):
                 raise RuntimeError("In-place device changes are forbidden on differentiable tensors.")
             _check_grad_dtype(data.dtype)
 
@@ -398,7 +401,7 @@ class Tensor:
             Copied tensor.
         """
         saved_data = self.data.copy(order=order)
-        requires_grad = copy_requires_grad and self.requires_grad
+        requires_grad = copy_requires_grad and self.requires_grad and is_grad_enabled()
         t = Tensor(
             saved_data,
             dtype=self.dtype if dtype is None else dtype,
@@ -615,7 +618,7 @@ class Tensor:
         result = Tensor._fast_init(
             new_data,
             device=self.device,
-            requires_grad=self.requires_grad,
+            requires_grad=self.requires_grad and is_grad_enabled(),
         )
         return self._link_transform_backward(result)
 
@@ -658,7 +661,7 @@ class Tensor:
         result = Tensor._fast_init(
             self.data.transpose(axes),
             device=self.device,
-            requires_grad=self.requires_grad,
+            requires_grad=self.requires_grad and is_grad_enabled(),
         )
 
         if _shares_storage(self.data, result.data):
@@ -1805,14 +1808,15 @@ class Tensor:
         Tensor
             Indexed values.
         """
-        index = _prepare_index(index, self.device, save=self.requires_grad)
+        requires_grad = self.requires_grad and is_grad_enabled()
+        index = _prepare_index(index, self.device, save=requires_grad)
         if self.is_cuda():
             _check_cuda_index_bounds(index, self.shape)
 
         y = Tensor._fast_init(
             self.data[index],
             device=self.device,
-            requires_grad=self.requires_grad,
+            requires_grad=requires_grad,
         )
 
         shares_storage = _shares_storage(self.data, y.data)

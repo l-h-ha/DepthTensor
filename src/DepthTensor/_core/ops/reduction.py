@@ -1,6 +1,7 @@
 from operator import index as _integer_index
 from typing import Any, Literal
 
+from ...grad_mode import is_grad_enabled
 from ...typing import (
     TensorType,
     TensorData,
@@ -238,6 +239,7 @@ def sum(
 
     if requires_grad is None:
         requires_grad = a.requires_grad if isinstance(a, Tensor) else False
+    requires_grad = requires_grad and is_grad_enabled()
 
     if requires_grad and dtype is not None:
         _check_grad_dtype(np.dtype(dtype))
@@ -388,6 +390,7 @@ def max(
 
     if requires_grad is None:
         requires_grad = a.requires_grad if isinstance(a, Tensor) else False
+    requires_grad = requires_grad and is_grad_enabled()
 
     arr = to_tensordata(a, device=op_device)
     axis, keepdims, mask = _prepare_reduction(arr, axis, keepdims, where, operation="max", initial=initial)
@@ -557,6 +560,7 @@ def maximum(
             requires_grad = requires_grad or x1.requires_grad
         if x2_is_tensor:
             requires_grad = requires_grad or x2.requires_grad
+    requires_grad = requires_grad and is_grad_enabled()
 
     if requires_grad and dtype is not None:
         _check_grad_dtype(np.dtype(dtype))
